@@ -64,7 +64,9 @@ jQuery(document).ready(function ($) {
 
         var pct = max > 0 ? Math.round((score / max) * 100) : 0;
         $('.wldelay-score-value').text(pct);
-        $('.wldelay-score-circle').css('--score-pct', pct);
+        // String, not number: jQuery Migrate 3.6 flags number values for
+        // .css() and jQuery 4 drops the auto-conversion.
+        $('.wldelay-score-circle').css('--score-pct', String(pct));
 
         var $rec = $('.wldelay-summary-recommendation');
         if (bestRec && config.recommendPrefix) {

@@ -5,8 +5,8 @@ Tags: security,login,brute-force,lockout,xmlrpc
 Requires PHP: 7.4
 Requires at least: 3.5.1
 Tested up to: 7.2
-Version: 2.7.0
-Stable tag: 2.7.0
+Version: 2.7.1
+Stable tag: 2.7.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -236,6 +236,11 @@ Found a bug or want to suggest an improvement? Open a thread in the [support for
 Want to help translate the plugin into your language? Visit [translate.wordpress.org](https://translate.wordpress.org/projects/wp-plugins/wp-login-delay/).
 
 == Changelog ==
+
+= 2.7.1 =
+* Tested with WordPress 7.2.
+* Fix: the Emergency Recovery URL card header now tells screen readers it is expanded, matching what is shown. Before, it announced the opposite state on every toggle.
+* Fix: the security score on the settings page no longer triggers a jQuery Migrate deprecation warning, so it is ready for jQuery 4.
 
 = 2.7.0 =
 * New: Challenge mode is now active. After a configurable number of failed sign-ins from an IP, the login form presents a self-hosted challenge — a math question, an emailed one-time code, or an in-browser proof-of-work — that must be solved before credentials are checked, so password validity never leaks. Non-interactive logins (XML-RPC, REST, application passwords) are blocked outright. No third-party CAPTCHA. Developers can register custom challenge providers via the `wldelay_challenge_providers` filter.
@@ -572,6 +577,9 @@ Major release with comprehensive security features and modern admin interface.
 * First version of the plugin
 
 == Upgrade Notice ==
+
+= 2.7.1 =
+Tested with WordPress 7.2. Two small admin fixes: an accessibility fix for the Emergency Recovery URL card and a jQuery 4 readiness fix. No behavior change.
 
 = 2.7.0 =
 Security fixes: country blocking could be bypassed by a sign-in with valid credentials, and failed sign-ins on the standard login form were not counted toward lockout or delayed. Also adds optional challenge mode and zero-config country detection. Recommended for all users.

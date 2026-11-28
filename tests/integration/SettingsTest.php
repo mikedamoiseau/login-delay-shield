@@ -327,6 +327,41 @@ class SettingsTest extends WP_UnitTestCase {
     }
 
     /**
+     * Every collapsible card header must announce the state its body is
+     * rendered in: aria-expanded="true" unless the card starts collapsed.
+     * admin.js flips the value on toggle, so a wrong initial value stays
+     * inverted for screen readers on every click.
+     */
+    public function test_card_headers_aria_expanded_matches_initial_state() {
+        $output = $this->render_settings_page();
+
+        $dom      = new DOMDocument();
+        $previous = libxml_use_internal_errors( true );
+        $dom->loadHTML( '<?xml encoding="utf-8"?>' . $output );
+        libxml_clear_errors();
+        libxml_use_internal_errors( $previous );
+
+        $xpath   = new DOMXPath( $dom );
+        $headers = $xpath->query( '//*[contains(concat(" ", normalize-space(@class), " "), " wldelay-card-header ")][@aria-controls]' );
+
+        $this->assertGreaterThan( 0, $headers->length, 'No collapsible card headers rendered.' );
+
+        foreach ( $headers as $header ) {
+            $card         = $header->parentNode;
+            $card_classes = ' ' . $card->getAttribute( 'class' ) . ' ';
+            $collapsed    = false !== strpos( $card_classes, ' collapsed ' );
+            $controls     = $header->getAttribute( 'aria-controls' );
+
+            $this->assertNotNull( $dom->getElementById( $controls ), "aria-controls target #{$controls} missing." );
+            $this->assertSame(
+                $collapsed ? 'false' : 'true',
+                $header->getAttribute( 'aria-expanded' ),
+                "Card header for #{$controls} has aria-expanded out of sync with its rendered state."
+            );
+        }
+    }
+
+    /**
      * Test that delay value is bounded.
      */
     public function test_delay_value_bounded() {

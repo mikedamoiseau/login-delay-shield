@@ -182,7 +182,7 @@ class LDS_Settings_View {
                     </div>
 
                     <div class="wldelay-card">
-                        <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="false" aria-controls="wldelay-recovery-body">
+                        <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-recovery-body">
                             <span class="dashicons dashicons-sos" aria-hidden="true"></span>
                             <?php esc_html_e( 'Emergency Recovery URL', 'wp-login-delay' ); ?>
                             <?php echo $this->get_status_badge( 'wldelay_recovery_enabled', __( 'Emergency Recovery URL', 'wp-login-delay' ) ); ?>
