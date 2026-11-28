@@ -213,6 +213,38 @@ jQuery(document).ready(function ($) {
         toggleCard($(this));
     });
 
+    // Keep a shown tooltip bubble inside the viewport: if its default position
+    // crosses the right (or left) edge, anchor it to the icon from the other side;
+    // if it still does not fit (narrow screens), shift it in by the overflow.
+    $(document).on('mouseenter focusin', '.wldelay-tooltip', function () {
+        var $tip = $(this);
+        var bubble = this.querySelector('.wldelay-tooltip-text');
+        if (!bubble) {
+            return;
+        }
+        $tip.removeClass('wldelay-tooltip--end wldelay-tooltip--start');
+        bubble.style.removeProperty('--wldelay-tip-shift');
+
+        var margin = 8;
+        var maxRight = document.documentElement.clientWidth - margin;
+        var rect = bubble.getBoundingClientRect();
+        if (!rect.width || (rect.left >= margin && rect.right <= maxRight)) {
+            return;
+        }
+        $tip.addClass(rect.right > maxRight ? 'wldelay-tooltip--end' : 'wldelay-tooltip--start');
+
+        rect = bubble.getBoundingClientRect();
+        var shift = 0;
+        if (rect.left < margin) {
+            shift = margin - rect.left;
+        } else if (rect.right > maxRight) {
+            shift = maxRight - rect.right;
+        }
+        if (shift) {
+            bubble.style.setProperty('--wldelay-tip-shift', Math.round(shift) + 'px');
+        }
+    });
+
     $('.wldelay-card-header').on('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
