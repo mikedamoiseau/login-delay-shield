@@ -80,6 +80,61 @@ class LDS_Settings_View {
     private static $tooltip_counter = 0;
 
     /**
+     * Tags and attributes the view's HTML helpers (tooltip, status badge,
+     * country status, summary pieces) emit. Their output is escaped inside
+     * the helper and passed through wp_kses() with this list at echo time,
+     * so it is escaped again at the point of output.
+     *
+     * @return array wp_kses() allowed-HTML map.
+     */
+    private function ui_allowed_html() {
+        $common = array(
+            'class'            => true,
+            'id'               => true,
+            'role'             => true,
+            'tabindex'         => true,
+            'aria-describedby' => true,
+            'aria-hidden'      => true,
+            'aria-live'        => true,
+            'data-toggle'      => true,
+            'data-feature'     => true,
+        );
+
+        return array(
+            'span'   => $common,
+            'div'    => $common,
+            'p'      => $common,
+            'strong' => array(),
+            'a'      => array(
+                'href'   => true,
+                'class'  => true,
+                'target' => true,
+                'rel'    => true,
+            ),
+        );
+    }
+
+    /**
+     * Echo a tooltip, escaped at output (see ui_allowed_html()).
+     *
+     * @param string $text     Tooltip text.
+     * @param string $help_url Optional "Learn more" URL.
+     */
+    private function print_tooltip( $text, $help_url = '' ) {
+        echo wp_kses( $this->tooltip( $text, $help_url ), $this->ui_allowed_html() );
+    }
+
+    /**
+     * Echo a status badge, escaped at output (see ui_allowed_html()).
+     *
+     * @param string $option_key   Option key the badge reflects.
+     * @param string $feature_name Feature name for screen readers.
+     */
+    private function print_status_badge( $option_key, $feature_name = '' ) {
+        echo wp_kses( $this->get_status_badge( $option_key, $feature_name ), $this->ui_allowed_html() );
+    }
+
+    /**
      * Render a tooltip icon with hover text
      * Accessible via keyboard focus and screen readers
      *
@@ -121,7 +176,7 @@ class LDS_Settings_View {
         <div class="wrap wldelay-wrap">
             <h1>Login Delay Shield Settings</h1>
 
-            <?php echo $this->render_summary_box(); ?>
+            <?php $this->render_summary_box(); ?>
             <?php $this->render_2fa_health_notice(); ?>
             <?php $this->render_proxy_health_notice(); ?>
             <?php $this->render_enumeration_hardening_notice(); ?>
@@ -151,7 +206,7 @@ class LDS_Settings_View {
                         <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-email-body">
                             <span class="dashicons dashicons-email-alt" aria-hidden="true"></span>
                             <?php esc_html_e( 'Email Notifications', 'wp-login-delay' ); ?>
-                            <?php echo $this->get_status_badge( 'wldelay_email_enabled', __( 'Email Notifications', 'wp-login-delay' ) ); ?>
+                            <?php $this->print_status_badge( 'wldelay_email_enabled', __( 'Email Notifications', 'wp-login-delay' ) ); ?>
                             <span class="dashicons dashicons-arrow-down-alt2 wldelay-toggle" aria-hidden="true"></span>
                         </h2>
                         <div id="wldelay-email-body" class="wldelay-card-body">
@@ -164,7 +219,7 @@ class LDS_Settings_View {
                         <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-lockout-body">
                             <span class="dashicons dashicons-lock" aria-hidden="true"></span>
                             <?php esc_html_e( 'IP Lockout', 'wp-login-delay' ); ?>
-                            <?php echo $this->get_status_badge( 'wldelay_lockout_enabled', __( 'IP Lockout', 'wp-login-delay' ) ); ?>
+                            <?php $this->print_status_badge( 'wldelay_lockout_enabled', __( 'IP Lockout', 'wp-login-delay' ) ); ?>
                             <span class="dashicons dashicons-arrow-down-alt2 wldelay-toggle" aria-hidden="true"></span>
                         </h2>
                         <div id="wldelay-lockout-body" class="wldelay-card-body">
@@ -185,7 +240,7 @@ class LDS_Settings_View {
                         <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-recovery-body">
                             <span class="dashicons dashicons-sos" aria-hidden="true"></span>
                             <?php esc_html_e( 'Emergency Recovery URL', 'wp-login-delay' ); ?>
-                            <?php echo $this->get_status_badge( 'wldelay_recovery_enabled', __( 'Emergency Recovery URL', 'wp-login-delay' ) ); ?>
+                            <?php $this->print_status_badge( 'wldelay_recovery_enabled', __( 'Emergency Recovery URL', 'wp-login-delay' ) ); ?>
                             <span class="dashicons dashicons-arrow-down-alt2 wldelay-toggle" aria-hidden="true"></span>
                         </h2>
                         <div id="wldelay-recovery-body" class="wldelay-card-body">
@@ -250,7 +305,7 @@ class LDS_Settings_View {
                         <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-whitelist-body">
                             <span class="dashicons dashicons-shield-alt" aria-hidden="true"></span>
                             <?php esc_html_e( 'IP Whitelist', 'wp-login-delay' ); ?>
-                            <?php echo $this->get_status_badge( 'wldelay_whitelist_enabled', __( 'IP Whitelist', 'wp-login-delay' ) ); ?>
+                            <?php $this->print_status_badge( 'wldelay_whitelist_enabled', __( 'IP Whitelist', 'wp-login-delay' ) ); ?>
                             <span class="dashicons dashicons-arrow-down-alt2 wldelay-toggle" aria-hidden="true"></span>
                         </h2>
                         <div id="wldelay-whitelist-body" class="wldelay-card-body">
@@ -263,7 +318,7 @@ class LDS_Settings_View {
                         <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-country-blocking-body">
                             <span class="dashicons dashicons-admin-site-alt3" aria-hidden="true"></span>
                             <?php esc_html_e( 'Country Blocking', 'wp-login-delay' ); ?>
-                            <?php echo $this->get_status_badge( 'wldelay_country_blocking_enabled', __( 'Country Blocking', 'wp-login-delay' ) ); ?>
+                            <?php $this->print_status_badge( 'wldelay_country_blocking_enabled', __( 'Country Blocking', 'wp-login-delay' ) ); ?>
                             <span class="dashicons dashicons-arrow-down-alt2 wldelay-toggle" aria-hidden="true"></span>
                         </h2>
                         <div id="wldelay-country-blocking-body" class="wldelay-card-body">
@@ -276,7 +331,7 @@ class LDS_Settings_View {
                         <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-challenge-mode-body">
                             <span class="dashicons dashicons-shield" aria-hidden="true"></span>
                             <?php esc_html_e( 'Challenge Mode', 'wp-login-delay' ); ?>
-                            <?php echo $this->get_status_badge( 'wldelay_challenge_mode_enabled', __( 'Challenge Mode', 'wp-login-delay' ) ); ?>
+                            <?php $this->print_status_badge( 'wldelay_challenge_mode_enabled', __( 'Challenge Mode', 'wp-login-delay' ) ); ?>
                             <span class="dashicons dashicons-arrow-down-alt2 wldelay-toggle" aria-hidden="true"></span>
                         </h2>
                         <div id="wldelay-challenge-mode-body" class="wldelay-card-body">
@@ -289,7 +344,7 @@ class LDS_Settings_View {
                         <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-log-body">
                             <span class="dashicons dashicons-list-view" aria-hidden="true"></span>
                             <?php esc_html_e( 'Login Log', 'wp-login-delay' ); ?>
-                            <?php echo $this->get_status_badge( 'wldelay_fail2ban_enabled', __( 'fail2ban Logging', 'wp-login-delay' ) ); ?>
+                            <?php $this->print_status_badge( 'wldelay_fail2ban_enabled', __( 'fail2ban Logging', 'wp-login-delay' ) ); ?>
                             <span class="dashicons dashicons-arrow-down-alt2 wldelay-toggle" aria-hidden="true"></span>
                         </h2>
                         <div id="wldelay-log-body" class="wldelay-card-body">
@@ -307,7 +362,7 @@ class LDS_Settings_View {
                         </h2>
                         <div id="wldelay-audit-body" class="wldelay-card-body">
                             <p class="description"><?php esc_html_e( 'A read-only record of sensitive administrative actions — settings changes, manual unlocks, and whitelist edits — for compliance and forensic review.', 'wp-login-delay' ); ?>
-                                <?php echo $this->tooltip( __( 'Every entry records who acted, when, and what changed. Entries are never editable from the admin.', 'wp-login-delay' ), wldelay_get_doc_url( 'audit-log' ) ); ?></p>
+                                <?php $this->print_tooltip( __( 'Every entry records who acted, when, and what changed. Entries are never editable from the admin.', 'wp-login-delay' ), wldelay_get_doc_url( 'audit-log' ) ); ?></p>
                             <?php $this->render_audit_log(); ?>
                         </div>
                     </div>
@@ -316,7 +371,7 @@ class LDS_Settings_View {
                         <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-xmlrpc-body">
                             <span class="dashicons dashicons-rss" aria-hidden="true"></span>
                             <?php esc_html_e( 'XML-RPC Protection', 'wp-login-delay' ); ?>
-                            <?php echo $this->get_status_badge( 'wldelay_xmlrpc_enabled', __( 'XML-RPC Protection', 'wp-login-delay' ) ); ?>
+                            <?php $this->print_status_badge( 'wldelay_xmlrpc_enabled', __( 'XML-RPC Protection', 'wp-login-delay' ) ); ?>
                             <span class="dashicons dashicons-arrow-down-alt2 wldelay-toggle" aria-hidden="true"></span>
                         </h2>
                         <div id="wldelay-xmlrpc-body" class="wldelay-card-body">
@@ -329,7 +384,7 @@ class LDS_Settings_View {
                         <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-custom-login-body">
                             <span class="dashicons dashicons-admin-links" aria-hidden="true"></span>
                             <?php esc_html_e( 'Custom Login URL', 'wp-login-delay' ); ?>
-                            <?php echo $this->get_status_badge( 'wldelay_custom_login_enabled', __( 'Custom Login URL', 'wp-login-delay' ) ); ?>
+                            <?php $this->print_status_badge( 'wldelay_custom_login_enabled', __( 'Custom Login URL', 'wp-login-delay' ) ); ?>
                             <span class="dashicons dashicons-arrow-down-alt2 wldelay-toggle" aria-hidden="true"></span>
                         </h2>
                         <div id="wldelay-custom-login-body" class="wldelay-card-body">
@@ -342,7 +397,7 @@ class LDS_Settings_View {
                         <h2 class="wldelay-card-header" role="button" tabindex="0" aria-expanded="true" aria-controls="wldelay-botnet-body">
                             <span class="dashicons dashicons-networking" aria-hidden="true"></span>
                             <?php esc_html_e( 'Distributed Attack Detection', 'wp-login-delay' ); ?>
-                            <?php echo $this->get_status_badge( 'wldelay_botnet_enabled', __( 'Distributed Attack Detection', 'wp-login-delay' ) ); ?>
+                            <?php $this->print_status_badge( 'wldelay_botnet_enabled', __( 'Distributed Attack Detection', 'wp-login-delay' ) ); ?>
                             <span class="dashicons dashicons-arrow-down-alt2 wldelay-toggle" aria-hidden="true"></span>
                         </h2>
                         <div id="wldelay-botnet-body" class="wldelay-card-body">
@@ -472,7 +527,7 @@ class LDS_Settings_View {
     }
 
     /**
-     * Render the summary box at the top of the page
+     * Echo the summary box at the top of the page.
      */
     private function render_summary_box() {
         $features = array(
@@ -537,7 +592,10 @@ class LDS_Settings_View {
             );
         }
 
-        return sprintf(
+        // Echoed in pieces, escaped at output. The score ring's inline style is
+        // printed directly (not through wp_kses): WordPress < 6 strips CSS
+        // custom properties such as --score-pct from kses-filtered styles.
+        printf(
             '<div class="wldelay-summary" role="status" aria-label="%s">
                 <div class="wldelay-summary-score">
                     <div class="wldelay-score-circle" style="--score-pct: %d" aria-hidden="true">
@@ -547,20 +605,19 @@ class LDS_Settings_View {
                 </div>
                 <div class="wldelay-summary-text">
                     <div class="wldelay-summary-title">%s <span class="wldelay-summary-fraction">(%d/%d)</span></div>
-                    <div class="wldelay-summary-features" aria-live="polite">%s</div>
-                    %s
-                </div>
-            </div>',
+                    <div class="wldelay-summary-features" aria-live="polite">',
             esc_attr__( 'Protection status summary', 'wp-login-delay' ),
-            $pct,
-            $pct,
+            (int) $pct,
+            (int) $pct,
             esc_html__( 'Security Score', 'wp-login-delay' ),
             esc_html__( 'Protection Features Enabled', 'wp-login-delay' ),
-            $enabled_count,
-            $total,
-            $feature_html,
-            $recommendation_html
+            (int) $enabled_count,
+            (int) $total
         );
+        echo wp_kses( $feature_html, $this->ui_allowed_html() );
+        echo '</div>';
+        echo wp_kses( $recommendation_html, $this->ui_allowed_html() );
+        echo '</div></div>';
     }
 
     /**
@@ -587,7 +644,7 @@ class LDS_Settings_View {
                             sprintf(
                                 /* translators: 1: detected 2FA provider, 2: number of privileged accounts */
                                 _n(
-                                    '%1$s is active and the detected administrator account appears to have 2FA enabled.',
+                                    '%1$s is active and %2$d detected administrator account appears to have 2FA enabled.',
                                     '%1$s is active and all %2$d detected administrator accounts appear to have 2FA enabled.',
                                     $privileged,
                                     'wp-login-delay'
@@ -1104,7 +1161,8 @@ class LDS_Settings_View {
                                     // username attempted from this IP, not a single
                                     // account. Spell that out for admins unfamiliar
                                     // with the IP-only strategy (R4-7).
-                                    echo ' ' . $this->tooltip( __( 'IP-level lockout: it applies to every username attempted from this IP address, not one specific account.', 'wp-login-delay' ) );
+                                    echo ' ';
+                                    $this->print_tooltip( __( 'IP-level lockout: it applies to every username attempted from this IP address, not one specific account.', 'wp-login-delay' ) );
                                 }
                                 ?></td>
                                 <td><?php echo esc_html( $type ); ?></td>
@@ -1464,7 +1522,7 @@ class LDS_Settings_View {
             printf(
                 '<th scope="row"><label for="%s">%s</label></th>',
                 esc_attr( $field['id'] ),
-                $field['title']
+                esc_html( $field['title'] )
             );
             echo '<td>';
             call_user_func( $field['callback'], $field['args'] );
@@ -1532,7 +1590,7 @@ class LDS_Settings_View {
             '<input type="text" id="wldelay_delay" name="wldelay_options[wldelay_delay]" value="%d" />',
             isset( $this->options['wldelay_delay'] ) ? esc_attr( $this->options['wldelay_delay']) : esc_attr( LDS_Settings::_DEFAULT_DELAY_IN_SECONDS )
         );
-        echo $this->tooltip( __( 'A fixed delay applied to every login attempt. Higher values slow down brute-force attacks but may slightly delay legitimate users.', 'wp-login-delay' ), wldelay_get_doc_url( 'delay-settings' ) );
+        $this->print_tooltip( __( 'A fixed delay applied to every login attempt. Higher values slow down brute-force attacks but may slightly delay legitimate users.', 'wp-login-delay' ), wldelay_get_doc_url( 'delay-settings' ) );
     }
 
     /**
@@ -1543,7 +1601,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_delay_random" name="wldelay_options[wldelay_delay_random]" value="1" %s />',
             ! empty( $this->options['wldelay_delay_random'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Randomized delays make it harder for attackers to detect patterns or time their attempts. Recommended for better security.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Randomized delays make it harder for attackers to detect patterns or time their attempts. Recommended for better security.', 'wp-login-delay' ) );
     }
 
     /**
@@ -1554,7 +1612,7 @@ class LDS_Settings_View {
             '<input type="number" id="wldelay_delay_random_min" name="wldelay_options[wldelay_delay_random_min]" value="%d" min="1" max="10" />',
             isset( $this->options['wldelay_delay_random_min'] ) ? esc_attr( $this->options['wldelay_delay_random_min'] ) : esc_attr( LDS_Settings::_DEFAULT_RANDOM_MIN )
         );
-        echo $this->tooltip( __( 'The shortest possible delay. Each login attempt will wait at least this many seconds.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'The shortest possible delay. Each login attempt will wait at least this many seconds.', 'wp-login-delay' ) );
     }
 
     /**
@@ -1565,7 +1623,7 @@ class LDS_Settings_View {
             '<input type="number" id="wldelay_delay_random_max" name="wldelay_options[wldelay_delay_random_max]" value="%d" min="1" max="10" />',
             isset( $this->options['wldelay_delay_random_max'] ) ? esc_attr( $this->options['wldelay_delay_random_max'] ) : esc_attr( LDS_Settings::_DEFAULT_RANDOM_MAX )
         );
-        echo $this->tooltip( __( 'The longest possible delay. Each login attempt will wait up to this many seconds.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'The longest possible delay. Each login attempt will wait up to this many seconds.', 'wp-login-delay' ) );
     }
 
     /**
@@ -1576,7 +1634,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_email_enabled" name="wldelay_options[wldelay_email_enabled]" value="1" %s />',
             ! empty( $this->options['wldelay_email_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Get notified when someone is trying to break into your site. Alerts are sent once per IP until the attack stops.', 'wp-login-delay' ), wldelay_get_doc_url( 'email-notifications' ) );
+        $this->print_tooltip( __( 'Get notified when someone is trying to break into your site. Alerts are sent once per IP until the attack stops.', 'wp-login-delay' ), wldelay_get_doc_url( 'email-notifications' ) );
     }
 
     /**
@@ -1587,7 +1645,7 @@ class LDS_Settings_View {
             '<input type="number" id="wldelay_email_threshold" name="wldelay_options[wldelay_email_threshold]" value="%d" min="1" max="100" />',
             isset( $this->options['wldelay_email_threshold'] ) ? esc_attr( $this->options['wldelay_email_threshold'] ) : esc_attr( LDS_Settings::_DEFAULT_EMAIL_THRESHOLD )
         );
-        echo $this->tooltip( __( 'Number of failed attempts from one IP before sending an alert. Lower values mean earlier warnings but more emails.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Number of failed attempts from one IP before sending an alert. Lower values mean earlier warnings but more emails.', 'wp-login-delay' ) );
     }
 
     /**
@@ -1599,7 +1657,7 @@ class LDS_Settings_View {
             isset( $this->options['wldelay_email_address'] ) ? esc_attr( $this->options['wldelay_email_address'] ) : '',
             esc_attr( get_option( 'admin_email' ) )
         );
-        echo $this->tooltip( __( 'Where to send security alerts. If left blank, emails go to the WordPress admin address.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Where to send security alerts. If left blank, emails go to the WordPress admin address.', 'wp-login-delay' ) );
         echo '<p id="wldelay_email_address_desc" class="description">' . esc_html__( 'Leave empty to use the site admin email.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1612,7 +1670,7 @@ class LDS_Settings_View {
             isset( $this->options['wldelay_email_cooldown'] ) ? esc_attr( $this->options['wldelay_email_cooldown'] ) : esc_attr( LDS_Settings::_DEFAULT_EMAIL_COOLDOWN )
         );
         echo ' <span class="description">' . esc_html__( 'minutes', 'wp-login-delay' ) . '</span>';
-        echo $this->tooltip( __( 'Minimum time between alert emails site-wide. Prevents inbox flooding during coordinated attacks from multiple IPs. Set to 0 to disable.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Minimum time between alert emails site-wide. Prevents inbox flooding during coordinated attacks from multiple IPs. Set to 0 to disable.', 'wp-login-delay' ) );
         echo '<p id="wldelay_email_cooldown_desc" class="description">' . esc_html__( 'Set to 0 to send an email for every IP that hits the threshold.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1624,7 +1682,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_lockout_enabled" name="wldelay_options[wldelay_lockout_enabled]" value="1" %s />',
             ! empty( $this->options['wldelay_lockout_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Temporarily block IPs after too many failures. Effective at stopping automated attacks cold.', 'wp-login-delay' ), wldelay_get_doc_url( 'ip-lockout' ) );
+        $this->print_tooltip( __( 'Temporarily block IPs after too many failures. Effective at stopping automated attacks cold.', 'wp-login-delay' ), wldelay_get_doc_url( 'ip-lockout' ) );
     }
 
     /**
@@ -1637,7 +1695,7 @@ class LDS_Settings_View {
                 ? esc_attr( $this->options['wldelay_lockout_threshold'] )
                 : esc_attr( LDS_Settings::_DEFAULT_LOCKOUT_THRESHOLD )
         );
-        echo $this->tooltip( __( 'How many failed attempts before lockout is triggered for the selected strategy.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'How many failed attempts before lockout is triggered for the selected strategy.', 'wp-login-delay' ) );
     }
 
     /**
@@ -1652,21 +1710,18 @@ class LDS_Settings_View {
             $strategy = LDS_Settings::_DEFAULT_LOCKOUT_ATTEMPT_STRATEGY;
         }
 
-        $ip_selected = ( 'ip' === $strategy ) ? 'selected="selected"' : '';
-        $pair_selected = ( 'ip_username' === $strategy ) ? 'selected="selected"' : '';
-
         printf(
             '<select id="wldelay_lockout_attempt_strategy" name="wldelay_options[wldelay_lockout_attempt_strategy]" aria-describedby="wldelay_lockout_attempt_strategy_desc">
                 <option value="ip" %s>%s</option>
                 <option value="ip_username" %s>%s</option>
             </select>',
-            $ip_selected,
+            selected( $strategy, 'ip', false ),
             esc_html__( 'IP only', 'wp-login-delay' ),
-            $pair_selected,
+            selected( $strategy, 'ip_username', false ),
             esc_html__( 'IP + username', 'wp-login-delay' )
         );
 
-        echo $this->tooltip( __( 'Choose how failed attempts are grouped for progressive delay and lockout. "IP + username" is better for shared networks.', 'wp-login-delay' ), wldelay_get_doc_url( 'lockout-strategy' ) );
+        $this->print_tooltip( __( 'Choose how failed attempts are grouped for progressive delay and lockout. "IP + username" is better for shared networks.', 'wp-login-delay' ), wldelay_get_doc_url( 'lockout-strategy' ) );
         echo '<p id="wldelay_lockout_attempt_strategy_desc" class="description">' . esc_html__( 'IP only = one counter per IP. IP + username = separate counters per username on the same IP.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1680,7 +1735,7 @@ class LDS_Settings_View {
                 ? esc_attr( $this->options['wldelay_lockout_duration'] )
                 : esc_attr( LDS_Settings::_DEFAULT_LOCKOUT_DURATION )
         );
-        echo $this->tooltip( __( 'How long to block an IP. Longer durations discourage persistent attackers but may inconvenience legitimate users who forgot their password.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'How long to block an IP. Longer durations discourage persistent attackers but may inconvenience legitimate users who forgot their password.', 'wp-login-delay' ) );
         echo '<p id="wldelay_lockout_duration_desc" class="description">' . esc_html__( 'Maximum: 1440 minutes (24 hours)', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1692,7 +1747,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_trust_proxy_headers" name="wldelay_options[wldelay_trust_proxy_headers]" value="1" %s aria-describedby="wldelay_trust_proxy_desc" />',
             ! empty( $this->options['wldelay_trust_proxy_headers'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Enable this only if your site is behind a reverse proxy or load balancer (e.g., Cloudflare, nginx proxy, AWS ELB). When disabled, only the direct connection IP is used, preventing attackers from spoofing their IP address.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Enable this only if your site is behind a reverse proxy or load balancer (e.g., Cloudflare, nginx proxy, AWS ELB). When disabled, only the direct connection IP is used, preventing attackers from spoofing their IP address.', 'wp-login-delay' ) );
         echo '<p id="wldelay_trust_proxy_desc" class="description">' . esc_html__( 'Required when behind a proxy or CDN (Cloudflare, Sucuri, nginx) so visitors are identified by their real IP. Supported headers: CF-Connecting-IP (validated against Cloudflare\'s published IP ranges), X-Sucuri-ClientIP, Client-IP, X-Real-IP, X-Forwarded-For. Leave disabled on direct-connection sites — enabling it there allows IP spoofing.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1704,7 +1759,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_progressive_enabled" name="wldelay_options[wldelay_progressive_enabled]" value="1" %s aria-describedby="wldelay_progressive_enabled_desc" />',
             ! empty( $this->options['wldelay_progressive_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Delays grow longer with each failed attempt. First try might be 1s, second 2s, third 3s, etc. Very effective against automated attacks.', 'wp-login-delay' ), wldelay_get_doc_url( 'progressive-delay' ) );
+        $this->print_tooltip( __( 'Delays grow longer with each failed attempt. First try might be 1s, second 2s, third 3s, etc. Very effective against automated attacks.', 'wp-login-delay' ), wldelay_get_doc_url( 'progressive-delay' ) );
         echo '<p id="wldelay_progressive_enabled_desc" class="description">' . esc_html__( 'Increase delay with each consecutive failed attempt from the same IP.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1718,7 +1773,7 @@ class LDS_Settings_View {
                 ? esc_attr( $this->options['wldelay_progressive_increment'] )
                 : esc_attr( LDS_Settings::_DEFAULT_PROGRESSIVE_INCREMENT )
         );
-        echo $this->tooltip( __( 'How much to increase the delay after each failed attempt. Higher values penalize repeat offenders more aggressively.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'How much to increase the delay after each failed attempt. Higher values penalize repeat offenders more aggressively.', 'wp-login-delay' ) );
         echo '<p id="wldelay_progressive_increment_desc" class="description">' . esc_html__( 'Additional seconds added per failed attempt (1-10).', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1732,7 +1787,7 @@ class LDS_Settings_View {
                 ? esc_attr( $this->options['wldelay_progressive_max'] )
                 : esc_attr( LDS_Settings::_DEFAULT_PROGRESSIVE_MAX )
         );
-        echo $this->tooltip( __( 'The delay stops increasing at this value. Prevents excessively long waits that could tie up server resources.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'The delay stops increasing at this value. Prevents excessively long waits that could tie up server resources.', 'wp-login-delay' ) );
         echo '<p id="wldelay_progressive_max_desc" class="description">' . esc_html__( 'Maximum total delay in seconds (5-60).', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1744,7 +1799,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_whitelist_enabled" name="wldelay_options[wldelay_whitelist_enabled]" value="1" %s />',
             ! empty( $this->options['wldelay_whitelist_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Bypass all protection for trusted IPs. Useful for office networks or VPNs where delays would be annoying.', 'wp-login-delay' ), wldelay_get_doc_url( 'ip-whitelist' ) );
+        $this->print_tooltip( __( 'Bypass all protection for trusted IPs. Useful for office networks or VPNs where delays would be annoying.', 'wp-login-delay' ), wldelay_get_doc_url( 'ip-whitelist' ) );
     }
 
     /**
@@ -1755,7 +1810,7 @@ class LDS_Settings_View {
             '<textarea id="wldelay_whitelist_ips" name="wldelay_options[wldelay_whitelist_ips]" rows="5" cols="40" class="large-text code" aria-describedby="wldelay_whitelist_ips_desc">%s</textarea>',
             isset( $this->options['wldelay_whitelist_ips'] ) ? esc_textarea( $this->options['wldelay_whitelist_ips'] ) : ''
         );
-        echo $this->tooltip( __( 'Enter trusted IP addresses. CIDR notation (e.g., 192.168.1.0/24) allows whitelisting entire networks.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Enter trusted IP addresses. CIDR notation (e.g., 192.168.1.0/24) allows whitelisting entire networks.', 'wp-login-delay' ) );
         echo '<p id="wldelay_whitelist_ips_desc" class="description">' . esc_html__( 'One IP address or CIDR range per line (e.g., 192.168.1.1 or 10.0.0.0/8).', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1767,9 +1822,9 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_country_blocking_enabled" name="wldelay_options[wldelay_country_blocking_enabled]" value="1" %s aria-describedby="wldelay_country_blocking_enabled_desc wldelay_country_blocking_status wldelay_country_blocking_warning" />',
             ! empty( $this->options['wldelay_country_blocking_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'When enabled, login authentication is blocked whenever the visitor country matches one of the codes below.', 'wp-login-delay' ), wldelay_get_doc_url( 'country-blocking' ) );
+        $this->print_tooltip( __( 'When enabled, login authentication is blocked whenever the visitor country matches one of the codes below.', 'wp-login-delay' ), wldelay_get_doc_url( 'country-blocking' ) );
         echo '<p id="wldelay_country_blocking_enabled_desc" class="description">' . esc_html__( 'Disabled by default. This plugin ships no GeoIP database — it uses the country your server or CDN already reports (a server GeoIP module, Cloudflare, or a proxy header), or one supplied through the wldelay_resolve_country_code filter.', 'wp-login-delay' ) . '</p>';
-        echo $this->country_detection_status();
+        echo wp_kses( $this->country_detection_status(), $this->ui_allowed_html() );
     }
 
     /**
@@ -1833,7 +1888,7 @@ class LDS_Settings_View {
             '<textarea id="wldelay_country_blocking_countries" name="wldelay_options[wldelay_country_blocking_countries]" rows="4" cols="20" class="large-text code" aria-describedby="wldelay_country_blocking_countries_desc">%s</textarea>',
             isset( $this->options['wldelay_country_blocking_countries'] ) ? esc_textarea( $this->options['wldelay_country_blocking_countries'] ) : ''
         );
-        echo $this->tooltip( __( 'Enter ISO 3166-1 alpha-2 country codes to block from login authentication.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Enter ISO 3166-1 alpha-2 country codes to block from login authentication.', 'wp-login-delay' ) );
         echo '<p id="wldelay_country_blocking_countries_desc" class="description">' . esc_html__( 'Two-letter codes only, one per line or comma-separated, for example: RU, CN, KP.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1852,7 +1907,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_challenge_mode_enabled" name="wldelay_options[wldelay_challenge_mode_enabled]" value="1" %s aria-describedby="wldelay_challenge_mode_enabled_desc" />',
             ! empty( $this->options['wldelay_challenge_mode_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'When enabled, an over-threshold IP must clear a challenge before the password is checked, so password validity never leaks.', 'wp-login-delay' ), wldelay_get_doc_url( 'challenge-mode' ) );
+        $this->print_tooltip( __( 'When enabled, an over-threshold IP must clear a challenge before the password is checked, so password validity never leaks.', 'wp-login-delay' ), wldelay_get_doc_url( 'challenge-mode' ) );
         echo '<p id="wldelay_challenge_mode_enabled_desc" class="description">' . esc_html__( 'Disabled by default. Non-interactive logins (XML-RPC, REST, application passwords) are blocked outright once the threshold is crossed.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1866,7 +1921,7 @@ class LDS_Settings_View {
                 ? esc_attr( $this->options['wldelay_challenge_mode_threshold'] )
                 : esc_attr( LDS_Settings::_DEFAULT_CHALLENGE_MODE_THRESHOLD )
         );
-        echo $this->tooltip( __( 'How many failed attempts from an IP trigger the challenge on the next attempt.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'How many failed attempts from an IP trigger the challenge on the next attempt.', 'wp-login-delay' ) );
         echo '<p id="wldelay_challenge_mode_threshold_desc" class="description">' . esc_html__( 'Number of failed attempts before a challenge is required (1-100).', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1888,7 +1943,7 @@ class LDS_Settings_View {
             );
         }
         echo '</select>';
-        echo $this->tooltip( __( 'Question/math needs no email or JavaScript; Email code sends a one-time code to the account owner; Proof of work runs a short in-browser computation (requires JavaScript and HTTPS; a plain-HTTP site shows the math question instead).', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Question/math needs no email or JavaScript; Email code sends a one-time code to the account owner; Proof of work runs a short in-browser computation (requires JavaScript and HTTPS; a plain-HTTP site shows the math question instead).', 'wp-login-delay' ) );
         echo '<p id="wldelay_challenge_mode_provider_desc" class="description">' . esc_html__( 'Applies to the interactive login form. Only one challenge type is active at a time.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1902,7 +1957,7 @@ class LDS_Settings_View {
                 ? esc_attr( $this->options['wldelay_log_retention_days'] )
                 : esc_attr( LDS_Settings::_DEFAULT_LOG_RETENTION_DAYS )
         );
-        echo $this->tooltip( __( 'Old logs are automatically cleaned up to save database space. Shorter retention = smaller database.', 'wp-login-delay' ), wldelay_get_doc_url( 'login-log' ) );
+        $this->print_tooltip( __( 'Old logs are automatically cleaned up to save database space. Shorter retention = smaller database.', 'wp-login-delay' ), wldelay_get_doc_url( 'login-log' ) );
         echo '<p id="wldelay_log_retention_desc" class="description">' . esc_html__( 'Automatically delete log entries older than this many days. Set to 0 to keep logs forever.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1914,7 +1969,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_fail2ban_enabled" name="wldelay_options[wldelay_fail2ban_enabled]" value="1" %s aria-describedby="wldelay_fail2ban_enabled_desc" />',
             ! empty( $this->options['wldelay_fail2ban_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Write a fail2ban-compatible line when Login Delay Shield records an authentication failure.', 'wp-login-delay' ), wldelay_get_doc_url( 'fail2ban' ) );
+        $this->print_tooltip( __( 'Write a fail2ban-compatible line when Login Delay Shield records an authentication failure.', 'wp-login-delay' ), wldelay_get_doc_url( 'fail2ban' ) );
         echo '<p id="wldelay_fail2ban_enabled_desc" class="description">' . esc_html__( 'Disabled by default. Enable only after configuring a fail2ban jail to watch the selected log file.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1930,7 +1985,7 @@ class LDS_Settings_View {
             esc_attr( $path ),
             esc_attr( $default_path )
         );
-        echo $this->tooltip( __( 'Leave empty to use the protected default log directory. Custom paths are restricted to the protected default directory by default; use the filter only for server-protected directories.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Leave empty to use the protected default log directory. Custom paths are restricted to the protected default directory by default; use the filter only for server-protected directories.', 'wp-login-delay' ) );
         printf(
             '<p id="wldelay_fail2ban_log_path_desc" class="description">%s <code>%s</code></p>',
             esc_html__( 'Leave empty to write to the protected default path:', 'wp-login-delay' ),
@@ -1950,7 +2005,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_fail2ban_include_lockouts" name="wldelay_options[wldelay_fail2ban_include_lockouts]" value="1" %s aria-describedby="wldelay_fail2ban_include_lockouts_desc" />',
             $include_lockouts ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Also write a line when Login Delay Shield creates a temporary lockout.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Also write a line when Login Delay Shield creates a temporary lockout.', 'wp-login-delay' ) );
         echo '<p id="wldelay_fail2ban_include_lockouts_desc" class="description">' . esc_html__( 'Useful when your jail should ban on plugin lockouts as well as individual failed-login lines.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1974,7 +2029,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_xmlrpc_enabled" name="wldelay_options[wldelay_xmlrpc_enabled]" value="1" %s aria-describedby="wldelay_xmlrpc_enabled_desc" />',
             ! empty( $this->options['wldelay_xmlrpc_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'XML-RPC is often targeted by attackers because it allows multiple login attempts in a single request. Protecting it is strongly recommended.', 'wp-login-delay' ), wldelay_get_doc_url( 'xmlrpc-protection' ) );
+        $this->print_tooltip( __( 'XML-RPC is often targeted by attackers because it allows multiple login attempts in a single request. Protecting it is strongly recommended.', 'wp-login-delay' ), wldelay_get_doc_url( 'xmlrpc-protection' ) );
         echo '<p id="wldelay_xmlrpc_enabled_desc" class="description">' . esc_html__( 'Apply delay and lockout protection to XML-RPC authentication requests.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1986,7 +2041,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_xmlrpc_block" name="wldelay_options[wldelay_xmlrpc_block]" value="1" %s aria-describedby="wldelay_xmlrpc_block_desc" />',
             ! empty( $this->options['wldelay_xmlrpc_block'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Completely disables XML-RPC login. Enable this if you manage your site only via the web interface and don\'t use Jetpack or the WP mobile app.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Completely disables XML-RPC login. Enable this if you manage your site only via the web interface and don\'t use Jetpack or the WP mobile app.', 'wp-login-delay' ) );
         echo '<p id="wldelay_xmlrpc_block_desc" class="description">' . esc_html__( 'Completely block XML-RPC authentication. Use this if you don\'t need remote publishing or the WordPress mobile app.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -1998,7 +2053,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_rest_enabled" name="wldelay_options[wldelay_rest_enabled]" value="1" %s aria-describedby="wldelay_rest_enabled_desc" />',
             ! empty( $this->options['wldelay_rest_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Apply delay and lockout checks to failed REST API authentication requests.', 'wp-login-delay' ), wldelay_get_doc_url( 'rest-api-protection' ) );
+        $this->print_tooltip( __( 'Apply delay and lockout checks to failed REST API authentication requests.', 'wp-login-delay' ), wldelay_get_doc_url( 'rest-api-protection' ) );
         echo '<p id="wldelay_rest_enabled_desc" class="description">' . esc_html__( 'Protect failed REST authentication attempts with the same delay/lockout behavior.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -2029,7 +2084,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_custom_login_enabled" name="wldelay_options[wldelay_custom_login_enabled]" value="1" %s aria-describedby="wldelay_custom_login_enabled_desc" />',
             ! empty( $this->options['wldelay_custom_login_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'When enabled, the default wp-login.php URL will return a 404, and only the custom slug will load the login page.', 'wp-login-delay' ), wldelay_get_doc_url( 'custom-login-url' ) );
+        $this->print_tooltip( __( 'When enabled, the default wp-login.php URL will return a 404, and only the custom slug will load the login page.', 'wp-login-delay' ), wldelay_get_doc_url( 'custom-login-url' ) );
         echo '<p id="wldelay_custom_login_enabled_desc" class="description">' . esc_html__( 'Replace wp-login.php with a custom URL slug.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -2043,7 +2098,7 @@ class LDS_Settings_View {
             esc_html( home_url() ),
             esc_attr( $slug )
         );
-        echo $this->tooltip( __( 'Choose a unique, hard-to-guess slug. Only lowercase letters, numbers, and hyphens are allowed.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Choose a unique, hard-to-guess slug. Only lowercase letters, numbers, and hyphens are allowed.', 'wp-login-delay' ) );
         echo '<p id="wldelay_custom_login_slug_desc" class="description">' . esc_html__( 'Lowercase letters, numbers, and hyphens only. Reserved slugs (wp-admin, login, etc.) are rejected.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -2062,7 +2117,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_recovery_enabled" name="wldelay_options[wldelay_recovery_enabled]" value="1" %s aria-describedby="wldelay_recovery_enabled_desc" />',
             ! empty( $this->options['wldelay_recovery_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'A secret, opt-in URL that clears the lockout on your own IP — for regaining access when you are locked out with no admin or server access.', 'wp-login-delay' ), wldelay_get_doc_url( 'recovery-url' ) );
+        $this->print_tooltip( __( 'A secret, opt-in URL that clears the lockout on your own IP — for regaining access when you are locked out with no admin or server access.', 'wp-login-delay' ), wldelay_get_doc_url( 'recovery-url' ) );
         echo '<p id="wldelay_recovery_enabled_desc" class="description">' . esc_html__( 'Turn on a secret URL that can clear your own IP lockout if you are ever locked out.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -2074,7 +2129,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_application_password_enabled" name="wldelay_options[wldelay_application_password_enabled]" value="1" %s aria-describedby="wldelay_application_password_enabled_desc" />',
             ! empty( $this->options['wldelay_application_password_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Apply delay and lockout checks to application-password authentication attempts.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Apply delay and lockout checks to application-password authentication attempts.', 'wp-login-delay' ) );
         echo '<p id="wldelay_application_password_enabled_desc" class="description">' . esc_html__( 'Protect failed application-password attempts and log them separately.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -2086,7 +2141,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_password_reset_enabled" name="wldelay_options[wldelay_password_reset_enabled]" value="1" %s aria-describedby="wldelay_password_reset_enabled_desc" />',
             ! empty( $this->options['wldelay_password_reset_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Apply delay, lockout checks, and logging to password reset submissions without revealing whether an account exists.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Apply delay, lockout checks, and logging to password reset submissions without revealing whether an account exists.', 'wp-login-delay' ) );
         echo '<p id="wldelay_password_reset_enabled_desc" class="description">' . esc_html__( 'Protect password reset requests with the same delay and lockout behavior.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -2105,7 +2160,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_botnet_enabled" name="wldelay_options[wldelay_botnet_enabled]" value="1" %s aria-describedby="wldelay_botnet_enabled_desc" />',
             ! empty( $this->options['wldelay_botnet_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Watches whether a single username is targeted from many different IP addresses inside a short window — the pattern per-IP lockouts cannot see. Generates dashboard banner alerts, audit log entries, and optional emails. Never blocks logins.', 'wp-login-delay' ), wldelay_get_doc_url( 'distributed-attack' ) );
+        $this->print_tooltip( __( 'Watches whether a single username is targeted from many different IP addresses inside a short window — the pattern per-IP lockouts cannot see. Generates dashboard banner alerts, audit log entries, and optional emails. Never blocks logins.', 'wp-login-delay' ), wldelay_get_doc_url( 'distributed-attack' ) );
         echo '<p id="wldelay_botnet_enabled_desc" class="description">' . esc_html__( 'Enable cross-IP botnet / credential-stuffing detection (alert only, never blocks).', 'wp-login-delay' ) . '</p>';
     }
 
@@ -2119,7 +2174,7 @@ class LDS_Settings_View {
                 ? esc_attr( $this->options['wldelay_botnet_ip_threshold'] )
                 : 5
         );
-        echo $this->tooltip( __( 'How many distinct source IP addresses targeting the same username within the detection window triggers an alert. Lower values catch slower attacks; higher values reduce false positives on shared networks.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'How many distinct source IP addresses targeting the same username within the detection window triggers an alert. Lower values catch slower attacks; higher values reduce false positives on shared networks.', 'wp-login-delay' ) );
         echo '<p id="wldelay_botnet_ip_threshold_desc" class="description">' . esc_html__( 'Number of distinct source IPs (2–100) that trigger an alert.', 'wp-login-delay' ) . '</p>';
     }
 
@@ -2134,7 +2189,7 @@ class LDS_Settings_View {
                 : 15
         );
         echo ' <span class="description">' . esc_html__( 'minutes', 'wp-login-delay' ) . '</span>';
-        echo $this->tooltip( __( 'Sliding time window over which distinct source IPs are counted. Shorter windows catch faster attacks; longer windows catch slow-and-slow distributed campaigns.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Sliding time window over which distinct source IPs are counted. Shorter windows catch faster attacks; longer windows catch slow-and-slow distributed campaigns.', 'wp-login-delay' ) );
         echo '<p id="wldelay_botnet_window_minutes_desc" class="description">' . esc_html__( 'Detection window in minutes (5–60).', 'wp-login-delay' ) . '</p>';
     }
 
@@ -2146,7 +2201,7 @@ class LDS_Settings_View {
             '<input type="checkbox" id="wldelay_enumeration_hardening_enabled" name="wldelay_options[wldelay_enumeration_hardening_enabled]" value="1" %s aria-describedby="wldelay_enumeration_hardening_enabled_desc wldelay_enumeration_hardening_enabled_note" />',
             ! empty( $this->options['wldelay_enumeration_hardening_enabled'] ) ? 'checked="checked"' : ''
         );
-        echo $this->tooltip( __( 'Reduces common username-enumeration paths: failed logins all show one generic error, ?author=N enumeration is blocked, unauthenticated REST user listings are restricted, and the public users sitemap is removed. Note: this does not cover the password-reset (lost password) flow, which can still reveal whether an account exists.', 'wp-login-delay' ) );
+        $this->print_tooltip( __( 'Reduces common username-enumeration paths: failed logins all show one generic error, ?author=N enumeration is blocked, unauthenticated REST user listings are restricted, and the public users sitemap is removed. Note: this does not cover the password-reset (lost password) flow, which can still reveal whether an account exists.', 'wp-login-delay' ) );
         echo '<p id="wldelay_enumeration_hardening_enabled_desc" class="description">' . esc_html__( 'Return a single generic login error for both unknown usernames and wrong passwords, block author-archive enumeration, restrict unauthenticated REST user listings, and remove the public users sitemap. Does not change the password-reset flow.', 'wp-login-delay' ) . '</p>';
         echo '<p id="wldelay_enumeration_hardening_enabled_note" class="description wldelay-enumeration-note"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span> ' . esc_html__( 'Heads up: legitimate users will no longer be told whether they mistyped their username or their password on the login screen, and the password-reset form can still disclose whether an account exists. Make sure your support flow accounts for this before enabling.', 'wp-login-delay' ) . '</p>';
     }

@@ -827,13 +827,12 @@ function wldelay_count_audit_log( $filters = array() ) {
     $where_clause = $where_parts['where'];
     $params       = $where_parts['params'];
 
-    $sql = "SELECT COUNT(*) FROM $table_name{$where_clause}";
-
+    // No filters means no placeholders, and prepare() rejects a query without any.
     if ( empty( $params ) ) {
-        return (int) $wpdb->get_var( $sql );
+        return (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table_name" );
     }
 
-    return (int) $wpdb->get_var( $wpdb->prepare( $sql, $params ) );
+    return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $table_name{$where_clause}", $params ) );
 }
 
 /**
@@ -861,12 +860,15 @@ function wldelay_query_audit_log( array $filters = array(), $page = 1, $per_page
 
     // $table_name is derived from $wpdb->prefix (not user input). The id tie-break
     // keeps ordering deterministic when several rows share a created_at second.
-    $sql = "SELECT * FROM $table_name{$where_clause} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d";
-
     $params[] = $per_page;
     $params[] = $offset;
 
-    return $wpdb->get_results( $wpdb->prepare( $sql, $params ) );
+    return $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT * FROM $table_name{$where_clause} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d",
+            $params
+        )
+    );
 }
 
 /**
@@ -912,9 +914,15 @@ function wldelay_get_audit_log_for_actor( $actor_login, $limit, $max_id, $after_
 
     // $table_name is derived from $wpdb->prefix (not user input). id is the
     // immutable PK, so the keyset window is stable under concurrent insert/delete.
-    $sql = "SELECT * FROM $table_name WHERE actor_login = %s AND id <= %d AND id < %d ORDER BY id DESC LIMIT %d";
-
-    return $wpdb->get_results( $wpdb->prepare( $sql, $actor_login, $max_id, $after_id, $limit ) );
+    return $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT * FROM $table_name WHERE actor_login = %s AND id <= %d AND id < %d ORDER BY id DESC LIMIT %d",
+            $actor_login,
+            $max_id,
+            $after_id,
+            $limit
+        )
+    );
 }
 
 /**

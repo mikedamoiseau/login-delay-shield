@@ -912,7 +912,7 @@ function wldelay_settings_coherence_warnings( array $options ) {
             ? wldelay_fail2ban_resolve_log_path( $options['wldelay_fail2ban_log_path'] )
             : wldelay_fail2ban_resolve_log_path();
         $dir  = dirname( $path );
-        if ( '' === $path || ( is_dir( $dir ) && ! is_writable( $dir ) ) ) {
+        if ( '' === $path || ( is_dir( $dir ) && ! wp_is_writable( $dir ) ) ) {
             $warnings[] = __( 'fail2ban logging is enabled but the log directory is not writable — no lines will be written.', 'wp-login-delay' );
         }
     }
