@@ -1612,7 +1612,6 @@ function wldelay_get_login_log_attempts( $args = array() ) {
 
     $filters = wldelay_sanitize_login_log_filters( $args['filters'] );
 
-
     $table_name   = wldelay_get_log_table_name();
     $where_parts  = wldelay_build_login_log_where_clause( $filters );
     $where_clause = $where_parts['where'];
