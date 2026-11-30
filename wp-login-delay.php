@@ -1612,36 +1612,40 @@ function wldelay_get_login_log_attempts( $args = array() ) {
 
     $filters = wldelay_sanitize_login_log_filters( $args['filters'] );
 
-    $allowed_fields = array(
-        '*',
-        'source, ip_address, username, attempted_at',
-    );
-    $fields = in_array( $args['fields'], $allowed_fields, true ) ? $args['fields'] : '*';
 
     $table_name   = wldelay_get_log_table_name();
     $where_parts  = wldelay_build_login_log_where_clause( $filters );
     $where_clause = $where_parts['where'];
     $params       = $where_parts['params'];
 
-    // $fields and $table_name are safe to interpolate: $fields is validated against
-    // a strict allowlist above, and $table_name is derived from $wpdb->prefix (not
-    // user input). $wpdb->prepare() cannot parameterize SQL identifiers.
-    $sql = "SELECT $fields FROM $table_name{$where_clause} ORDER BY attempted_at DESC";
-
     $limit = absint( $args['limit'] );
     if ( $limit < 1 ) {
         $limit = 1;
     }
-    $sql     .= ' LIMIT %d';
     $params[] = $limit;
 
-    $offset = absint( $args['offset'] );
-    if ( $offset > 0 ) {
-        $sql     .= ' OFFSET %d';
-        $params[] = $offset;
+    // OFFSET 0 is a no-op, so it is always bound; that keeps the SQL a single
+    // literal the prepare() call can be checked against.
+    $params[] = absint( $args['offset'] );
+
+    // $table_name is derived from $wpdb->prefix (not user input); $wpdb->prepare()
+    // cannot parameterize SQL identifiers. The caller's 'fields' value only picks
+    // one of two literal column lists and is never interpolated.
+    if ( 'source, ip_address, username, attempted_at' === $args['fields'] ) {
+        return $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT source, ip_address, username, attempted_at FROM $table_name{$where_clause} ORDER BY attempted_at DESC LIMIT %d OFFSET %d",
+                $params
+            )
+        );
     }
 
-    return $wpdb->get_results( $wpdb->prepare( $sql, $params ) );
+    return $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT * FROM $table_name{$where_clause} ORDER BY attempted_at DESC LIMIT %d OFFSET %d",
+            $params
+        )
+    );
 }
 
 
@@ -1698,9 +1702,15 @@ function wldelay_get_login_log_for_username( $username, $limit, $max_id, $after_
 
     // $table_name is derived from $wpdb->prefix (not user input). id is the
     // immutable PK, so the keyset window is stable under concurrent insert/delete.
-    $sql = "SELECT id, ip_address, username, attempted_at, source FROM $table_name WHERE username = %s AND id <= %d AND id < %d ORDER BY id DESC LIMIT %d";
-
-    return $wpdb->get_results( $wpdb->prepare( $sql, $username, $max_id, $after_id, $limit ) );
+    return $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT id, ip_address, username, attempted_at, source FROM $table_name WHERE username = %s AND id <= %d AND id < %d ORDER BY id DESC LIMIT %d",
+            $username,
+            $max_id,
+            $after_id,
+            $limit
+        )
+    );
 }
 
 /**
@@ -1830,13 +1840,12 @@ function wldelay_count_login_log_attempts( $filters = array() ) {
     $where_clause = $where_parts['where'];
     $params       = $where_parts['params'];
 
-    $sql = "SELECT COUNT(*) FROM $table_name{$where_clause}";
-
+    // No filters means no placeholders, and prepare() rejects a query without any.
     if ( empty( $params ) ) {
-        return (int) $wpdb->get_var( $sql );
+        return (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table_name" );
     }
 
-    return (int) $wpdb->get_var( $wpdb->prepare( $sql, $params ) );
+    return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $table_name{$where_clause}", $params ) );
 }
 
 /**
@@ -1939,10 +1948,9 @@ function wldelay_get_telemetry_snapshot_hash( $total, $filters = array() ) {
     $where_clause = $where_parts['where'];
     $params       = $where_parts['params'];
 
-    $sql    = "SELECT MAX(id) FROM $table_name{$where_clause}";
     $max_id = empty( $params )
-        ? (int) $wpdb->get_var( $sql )
-        : (int) $wpdb->get_var( $wpdb->prepare( $sql, $params ) );
+        ? (int) $wpdb->get_var( "SELECT MAX(id) FROM $table_name" )
+        : (int) $wpdb->get_var( $wpdb->prepare( "SELECT MAX(id) FROM $table_name{$where_clause}", $params ) );
 
     $payload = $total . '|' . $max_id . '|' . implode( '|', $filters );
     return substr( md5( $payload ), 0, 8 );
@@ -1964,22 +1972,15 @@ function wldelay_get_login_log_summary( $filters = array(), $limit = 5 ) {
     $where_clause = $where_parts['where'];
     $params       = $where_parts['params'];
 
-    $run_query = function ( $sql, $extra_params = array() ) use ( $wpdb, $params ) {
-        $all_params = array_merge( $params, $extra_params );
-        if ( empty( $all_params ) ) {
-            return $wpdb->get_results( $sql );
-        }
-
-        return $wpdb->get_results( $wpdb->prepare( $sql, $all_params ) );
-    };
-
-    $daily_rows = $run_query(
-        "SELECT DATE(attempted_at) AS attempted_date, COUNT(*) AS failures
-        FROM $table_name{$where_clause}
-        GROUP BY DATE(attempted_at)
-        ORDER BY attempted_date DESC
-        LIMIT %d",
-        array( 31 )
+    $daily_rows = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT DATE(attempted_at) AS attempted_date, COUNT(*) AS failures
+            FROM $table_name{$where_clause}
+            GROUP BY DATE(attempted_at)
+            ORDER BY attempted_date DESC
+            LIMIT %d",
+            array_merge( $params, array( 31 ) )
+        )
     );
 
     $daily_rows = array_reverse( $daily_rows );
@@ -1992,13 +1993,15 @@ function wldelay_get_login_log_summary( $filters = array(), $limit = 5 ) {
         );
     }
 
-    $source_rows = $run_query(
-        "SELECT source, COUNT(*) AS failures
-        FROM $table_name{$where_clause}
-        GROUP BY source
-        ORDER BY failures DESC, source ASC
-        LIMIT %d",
-        array( $limit )
+    $source_rows = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT source, COUNT(*) AS failures
+            FROM $table_name{$where_clause}
+            GROUP BY source
+            ORDER BY failures DESC, source ASC
+            LIMIT %d",
+            array_merge( $params, array( $limit ) )
+        )
     );
 
     $source_counts = array();
@@ -2009,13 +2012,15 @@ function wldelay_get_login_log_summary( $filters = array(), $limit = 5 ) {
         );
     }
 
-    $ip_rows = $run_query(
-        "SELECT ip_address, COUNT(*) AS failures
-        FROM $table_name{$where_clause}
-        GROUP BY ip_address
-        ORDER BY failures DESC, ip_address ASC
-        LIMIT %d",
-        array( $limit )
+    $ip_rows = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT ip_address, COUNT(*) AS failures
+            FROM $table_name{$where_clause}
+            GROUP BY ip_address
+            ORDER BY failures DESC, ip_address ASC
+            LIMIT %d",
+            array_merge( $params, array( $limit ) )
+        )
     );
 
     $top_ips = array();
@@ -2033,13 +2038,15 @@ function wldelay_get_login_log_summary( $filters = array(), $limit = 5 ) {
         ? ' WHERE username IS NOT NULL AND TRIM(username) <> %s'
         : $where_clause . ' AND username IS NOT NULL AND TRIM(username) <> %s';
 
-    $username_rows = $run_query(
-        "SELECT username, COUNT(*) AS failures
-        FROM $table_name{$username_where_clause}
-        GROUP BY username
-        ORDER BY failures DESC, username ASC
-        LIMIT %d",
-        array( '', $limit )
+    $username_rows = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT username, COUNT(*) AS failures
+            FROM $table_name{$username_where_clause}
+            GROUP BY username
+            ORDER BY failures DESC, username ASC
+            LIMIT %d",
+            array_merge( $params, array( '', $limit ) )
+        )
     );
 
     $top_usernames = array();
@@ -2050,13 +2057,15 @@ function wldelay_get_login_log_summary( $filters = array(), $limit = 5 ) {
         );
     }
 
-    $target_pair_rows = $run_query(
-        "SELECT ip_address, username, COUNT(*) AS failures
-        FROM $table_name{$username_where_clause}
-        GROUP BY ip_address, username
-        ORDER BY failures DESC, ip_address ASC, username ASC
-        LIMIT %d",
-        array( '', $limit )
+    $target_pair_rows = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT ip_address, username, COUNT(*) AS failures
+            FROM $table_name{$username_where_clause}
+            GROUP BY ip_address, username
+            ORDER BY failures DESC, ip_address ASC, username ASC
+            LIMIT %d",
+            array_merge( $params, array( '', $limit ) )
+        )
     );
 
     $top_target_pairs = array();
