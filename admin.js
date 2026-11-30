@@ -64,9 +64,11 @@ jQuery(document).ready(function ($) {
 
         var pct = max > 0 ? Math.round((score / max) * 100) : 0;
         $('.wldelay-score-value').text(pct);
-        // String, not number: jQuery Migrate 3.6 flags number values for
-        // .css() and jQuery 4 drops the auto-conversion.
-        $('.wldelay-score-circle').css('--score-pct', String(pct));
+        // Native setProperty, not jQuery .css(): jQuery < 3.2 (WordPress < 5.6)
+        // ignores custom properties, and jQuery 4 drops number auto-conversion.
+        $('.wldelay-score-circle').each(function () {
+            this.style.setProperty('--score-pct', String(pct));
+        });
 
         var $rec = $('.wldelay-summary-recommendation');
         if (bestRec && config.recommendPrefix) {
@@ -209,6 +211,38 @@ jQuery(document).ready(function ($) {
             return;
         }
         toggleCard($(this));
+    });
+
+    // Keep a shown tooltip bubble inside the viewport: if its default position
+    // crosses the right (or left) edge, anchor it to the icon from the other side;
+    // if it still does not fit (narrow screens), shift it in by the overflow.
+    $(document).on('mouseenter focusin', '.wldelay-tooltip', function () {
+        var $tip = $(this);
+        var bubble = this.querySelector('.wldelay-tooltip-text');
+        if (!bubble) {
+            return;
+        }
+        $tip.removeClass('wldelay-tooltip--end wldelay-tooltip--start');
+        bubble.style.removeProperty('--wldelay-tip-shift');
+
+        var margin = 8;
+        var maxRight = document.documentElement.clientWidth - margin;
+        var rect = bubble.getBoundingClientRect();
+        if (!rect.width || (rect.left >= margin && rect.right <= maxRight)) {
+            return;
+        }
+        $tip.addClass(rect.right > maxRight ? 'wldelay-tooltip--end' : 'wldelay-tooltip--start');
+
+        rect = bubble.getBoundingClientRect();
+        var shift = 0;
+        if (rect.left < margin) {
+            shift = margin - rect.left;
+        } else if (rect.right > maxRight) {
+            shift = maxRight - rect.right;
+        }
+        if (shift) {
+            bubble.style.setProperty('--wldelay-tip-shift', Math.round(shift) + 'px');
+        }
     });
 
     $('.wldelay-card-header').on('keydown', function (e) {

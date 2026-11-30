@@ -3,7 +3,7 @@ Contributors: michael.damoiseau
 Donate link: http://damoiseau.me/
 Tags: security,login,brute-force,lockout,xmlrpc
 Requires PHP: 7.4
-Requires at least: 3.5.1
+Requires at least: 5.3
 Tested up to: 7.2
 Version: 2.7.1
 Stable tag: 2.7.1

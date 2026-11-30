@@ -359,7 +359,9 @@
 /* Grid Layout */
 .wldelay-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a bare 1fr can't shrink below its widest child's
+       min-content, which pushed the whole grid past the viewport. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     margin-bottom: 20px;
 }
@@ -730,9 +732,10 @@ p.wldelay-country-warning strong {
     color: #2271b1;
 }
 
+/* display:none, not visibility:hidden — a hidden-but-laid-out bubble near the
+   right edge still widens the page and adds a horizontal scrollbar. */
 .wldelay-tooltip .wldelay-tooltip-text {
-    visibility: hidden;
-    opacity: 0;
+    display: none;
     position: absolute;
     z-index: 100;
     bottom: 100%;
@@ -749,7 +752,6 @@ p.wldelay-country-warning strong {
     text-align: left;
     margin-bottom: 8px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    transition: opacity 0.2s, visibility 0.2s;
 }
 
 .wldelay-tooltip .wldelay-tooltip-text::after {
@@ -766,8 +768,7 @@ p.wldelay-country-warning strong {
 .wldelay-tooltip:hover .wldelay-tooltip-text,
 .wldelay-tooltip:focus .wldelay-tooltip-text,
 .wldelay-tooltip:focus-within .wldelay-tooltip-text {
-    visibility: visible;
-    opacity: 1;
+    display: block;
 }
 
 .wldelay-tooltip:focus {
@@ -816,6 +817,38 @@ p.wldelay-country-warning strong {
 .wldelay-card .form-table td .wldelay-tooltip .wldelay-tooltip-text::after {
     left: 12px;
     transform: translateX(0);
+}
+
+/* Set by admin.js when the bubble would cross a viewport edge: anchor it to
+   the icon from the other side, with the arrow under the icon (16px wide).
+   The second selector outranks the form-table override above. If neither
+   side fits, admin.js sets --wldelay-tip-shift to slide the bubble back in;
+   the arrow slides the opposite way so it stays under the icon. */
+.wldelay-tooltip.wldelay-tooltip--end .wldelay-tooltip-text,
+.wldelay-card .form-table td .wldelay-tooltip.wldelay-tooltip--end .wldelay-tooltip-text {
+    left: auto;
+    right: 0;
+    transform: translateX(var(--wldelay-tip-shift, 0px));
+}
+
+.wldelay-tooltip.wldelay-tooltip--end .wldelay-tooltip-text::after,
+.wldelay-card .form-table td .wldelay-tooltip.wldelay-tooltip--end .wldelay-tooltip-text::after {
+    left: auto;
+    right: 2px;
+    transform: translateX(calc(-1 * var(--wldelay-tip-shift, 0px)));
+}
+
+.wldelay-tooltip.wldelay-tooltip--start .wldelay-tooltip-text,
+.wldelay-card .form-table td .wldelay-tooltip.wldelay-tooltip--start .wldelay-tooltip-text {
+    left: 0;
+    right: auto;
+    transform: translateX(var(--wldelay-tip-shift, 0px));
+}
+
+.wldelay-tooltip.wldelay-tooltip--start .wldelay-tooltip-text::after,
+.wldelay-card .form-table td .wldelay-tooltip.wldelay-tooltip--start .wldelay-tooltip-text::after {
+    left: 2px;
+    transform: translateX(calc(-1 * var(--wldelay-tip-shift, 0px)));
 }
 
 /* ==========================================================================
