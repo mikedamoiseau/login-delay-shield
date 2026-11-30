@@ -38,11 +38,13 @@ function wldelay_uninstall_rmdir( $dir ) {
         if ( is_dir( $path ) ) {
             wldelay_uninstall_rmdir( $path );
         } else {
-            @unlink( $path );
+            wp_delete_file( $path );
         }
     }
 
-    @rmdir( $dir );
+    // Plugin-owned log directory, emptied above. WP_Filesystem may need
+    // credentials that cannot be prompted for during uninstall.
+    @rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
 }
 
 /**

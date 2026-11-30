@@ -2161,7 +2161,7 @@ function wldelay_handle_export_login_log() {
             $offset += $batch_size;
         } while ( count( $attempts ) === $batch_size );
 
-        fclose( $out );
+        fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the php://output stream, not a file; WP_Filesystem does not handle streams.
     }
 
     $should_exit = apply_filters( 'wldelay_export_login_log_should_exit', true );
@@ -2657,8 +2657,8 @@ function wldelay_render_dashboard_onboarding_cta() {
             sprintf(
                 /* translators: 1: current security score percentage, 2: number of protections to enable to reach a strong setup */
                 _n(
-                    'You\'re at %1$d%%. Enable the protection below to reach a strong setup.',
-                    'You\'re at %1$d%%. Enable the %2$d protections below to reach a strong setup.',
+                    'You\'re at %1$d%%. Enable %2$d more protection below to reach a strong setup.',
+                    'You\'re at %1$d%%. Enable %2$d more protections below to reach a strong setup.',
                     $steps,
                     'wp-login-delay'
                 ),
@@ -6237,7 +6237,7 @@ add_action( 'init', 'wldelay_custom_login_init' );
  * @return string|false The redirect URL, or false to cancel.
  */
 function wldelay_block_login_slug_leak( $location, $status = 302 ) {
-    $request_path = trim( parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' );
+    $request_path = trim( wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' );
 
     // Only act when the original request targets wp-login.php.
     if ( $request_path !== 'wp-login.php' && $request_path !== 'wp-loginphp' ) {
@@ -6289,7 +6289,7 @@ function wldelay_custom_login_template_redirect() {
 
     // Check both the URL path and the query var set by the rewrite rule.
     $slug = wldelay_get_custom_login_slug();
-    $request = trim( parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ), '/' );
+    $request = trim( wp_parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ), '/' );
 
     if ( $request === $slug || get_query_var( 'wldelay_custom_login' ) ) {
         require_once ABSPATH . 'wp-login.php';
@@ -6317,7 +6317,7 @@ function wldelay_custom_login_block_direct_access() {
 
     $slug = wldelay_get_custom_login_slug();
     $request_uri = isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '';
-    $path = trim( parse_url( $request_uri, PHP_URL_PATH ), '/' );
+    $path = trim( wp_parse_url( $request_uri, PHP_URL_PATH ), '/' );
 
     // Allow requests via the custom slug.
     if ( strpos( $path, $slug ) !== false ) {

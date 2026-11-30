@@ -295,7 +295,7 @@ function wldelay_fail2ban_sanitize_field( $value, $max_length = 120 ) {
     if ( function_exists( 'sanitize_text_field' ) ) {
         $value = sanitize_text_field( $value );
     } else {
-        $value = strip_tags( $value );
+        $value = strip_tags( $value ); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- fallback when WordPress is not loaded (unit tests); wp_strip_all_tags() is unavailable there too.
     }
 
     $value = preg_replace( '/[\r\n\t ]+/', '_', trim( $value ) );
@@ -471,10 +471,16 @@ function wldelay_fail2ban_maybe_rotate_log( $path, $max_bytes = null ) {
 
     $backup = $path . '.1';
     if ( file_exists( $backup ) ) {
-        @unlink( $backup );
+        if ( function_exists( 'wp_delete_file' ) ) {
+            wp_delete_file( $backup );
+        } else {
+            @unlink( $backup ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- fallback when WordPress is not loaded (unit tests).
+        }
     }
 
-    return @rename( $path, $backup );
+    // Runs while a login request is being handled, where WP_Filesystem may need
+    // credentials it cannot prompt for; the log lives in a plugin-owned directory.
+    return @rename( $path, $backup ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
 }
 
 /**
@@ -575,11 +581,14 @@ function wldelay_flush_fail2ban_buffer() {
         if ( function_exists( 'wp_mkdir_p' ) ) {
             wp_mkdir_p( $dir );
         } else {
-            @mkdir( $dir, 0755, true );
+            @mkdir( $dir, 0755, true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- fallback when WordPress is not loaded (unit tests).
         }
     }
 
-    if ( ! is_dir( $dir ) || ! is_writable( $dir ) ) {
+    $writable = function_exists( 'wp_is_writable' )
+        ? wp_is_writable( $dir )
+        : is_writable( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable -- fallback when WordPress is not loaded (unit tests).
+    if ( ! is_dir( $dir ) || ! $writable ) {
         error_log( sprintf( 'Login Delay Shield: fail2ban flush dropped %d line(s): log directory not writable.', count( $lines ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
         return 0;
     }

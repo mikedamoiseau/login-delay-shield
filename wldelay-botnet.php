@@ -325,8 +325,8 @@ function wldelay_botnet_send_email( $username, $distinct_ips, $window_minutes, a
 
     $site_name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 
-    /* translators: %s: site name */
     $subject = sprintf(
+        /* translators: %s: site name */
         __( '[%s] Distributed login attack detected', 'wp-login-delay' ),
         $site_name
     );
