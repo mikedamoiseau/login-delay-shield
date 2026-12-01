@@ -5,8 +5,8 @@ Tags: security,login,brute-force,lockout,xmlrpc
 Requires PHP: 7.4
 Requires at least: 5.3
 Tested up to: 7.2
-Version: 2.7.1
-Stable tag: 2.7.1
+Version: 2.7.2
+Stable tag: 2.7.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -236,6 +236,12 @@ Found a bug or want to suggest an improvement? Open a thread in the [support for
 Want to help translate the plugin into your language? Visit [translate.wordpress.org](https://translate.wordpress.org/projects/wp-plugins/wp-login-delay/).
 
 == Changelog ==
+
+= 2.7.2 =
+* Fix: the settings page no longer scrolls sideways. Tooltip bubbles near the screen edge open toward the other side of their icon, and the card layout fits narrow screens and tablets.
+* Fix: on WordPress versions before 5.6, the security score ring now updates when you toggle a feature, not just the number.
+* Hardening: settings page output is now escaped at the point where it is printed, and database queries are written directly into prepared statements. This clears every WordPress Plugin Check error; behaviour is unchanged.
+* Requires WordPress 5.3 or later. The previous listing (3.5.1) was out of date: the plugin already needed WordPress 4.6 or newer.
 
 = 2.7.1 =
 * Tested with WordPress 7.2.
@@ -577,6 +583,9 @@ Major release with comprehensive security features and modern admin interface.
 * First version of the plugin
 
 == Upgrade Notice ==
+
+= 2.7.2 =
+Settings page layout fixes and code hardening (output escaping, prepared queries). Now requires WordPress 5.3 or later.
 
 = 2.7.1 =
 Tested with WordPress 7.2. Two small admin fixes: an accessibility fix for the Emergency Recovery URL card and a jQuery 4 readiness fix. No behavior change.
